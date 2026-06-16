@@ -1,0 +1,630 @@
+/**
+ * Полноэкранная галерея: стрелки в зоне кадра + полоса превью снизу.
+ */
+/* Выше попапа входа (.popup ~2147483646), Jivo и остального UI */
+.media-gallery {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: none;
+  background: rgba(0, 0, 0, 0.94);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.media-gallery.is-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.media-gallery__shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding-top: env(safe-area-inset-top, 0);
+  padding-bottom: env(safe-area-inset-bottom, 0);
+  box-sizing: border-box;
+}
+
+/* Закрыть */
+.media-gallery__close {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0));
+  right: 12px;
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  color: #1a1a1a;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s, transform 0.15s;
+}
+
+.media-gallery__close:hover {
+  background: #fff;
+}
+
+.media-gallery__close:active {
+  transform: scale(0.96);
+}
+
+/* Счётчик */
+.media-gallery__counter {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 120px);
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: rgba(0, 0, 0, 0.55);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 55;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* Масштаб: слева вверху, не перекрывает крестик справа */
+.media-gallery__zoom-bar {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top, 0));
+  left: 12px;
+  z-index: 58;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+}
+
+.media-gallery__zoom-bar[hidden] {
+  display: none !important;
+}
+
+.media-gallery__zoom-btn,
+.media-gallery__zoom-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  color: #1a1a1a;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.2);
+  transition: background 0.15s, transform 0.12s;
+}
+
+.media-gallery__zoom-reset {
+  min-width: 52px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.media-gallery__zoom-btn:active,
+.media-gallery__zoom-reset:active {
+  transform: scale(0.95);
+}
+
+/* Кадр снизу вверх, стрелки в DOM после сцены — всегда поверх изображения */
+.media-gallery__main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+
+.media-gallery__nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 56px;
+  height: 56px;
+  min-width: 0;
+  min-height: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.96);
+  color: #111;
+  cursor: pointer;
+  z-index: 40;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45);
+  transition: background 0.2s, transform 0.15s;
+  pointer-events: auto;
+}
+
+.media-gallery__nav:hover {
+  background: #fff;
+}
+
+.media-gallery__nav:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.media-gallery__chev {
+  display: block;
+  pointer-events: none;
+}
+
+.media-gallery__nav--prev {
+  left: 8px;
+}
+
+.media-gallery__nav--next {
+  right: 8px;
+}
+
+.media-gallery.has-multiple .media-gallery__nav {
+  display: flex !important;
+}
+
+/* Обрезка увеличенного кадра только по границе сцены (с отступами под UI), без прокрутки внутри wrap */
+.media-gallery__stage {
+  position: relative;
+  z-index: 0;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 52px 72px 8px;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.media-gallery.is-image-pannable .media-gallery__stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.media-gallery__media-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  min-width: 0;
+  min-height: 0;
+}
+
+.media-gallery__media-wrap img,
+.media-gallery__media-wrap video {
+  max-width: 100%;
+  max-height: min(72vh, calc(100vh - 200px));
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.media-gallery__media-wrap img.media-gallery__zoom-target {
+  transform-origin: center center;
+  -webkit-user-drag: none;
+}
+
+.media-gallery__media-wrap video {
+  background: #000;
+}
+
+/* Нижняя панель: подпись + превью (поверх кадра) */
+.media-gallery__footer {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  padding: 0 0 10px;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.75) 28%);
+  z-index: 50;
+}
+
+.media-gallery__footer[hidden] {
+  display: none !important;
+}
+
+.media-gallery__caption {
+  max-width: 94%;
+  margin: 0 auto 8px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.5);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: 13px;
+  text-align: center;
+  word-break: break-word;
+}
+
+.media-gallery__caption[hidden] {
+  display: none !important;
+}
+
+/* Полоса миниатюр */
+.media-gallery__thumbs-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) rgba(255, 255, 255, 0.08);
+  padding: 8px 12px 8px;
+  box-sizing: border-box;
+}
+
+.media-gallery__thumbs-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.media-gallery__thumbs-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 4px;
+}
+
+.media-gallery__thumbs-track {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+}
+
+.media-gallery__thumb {
+  flex: 0 0 auto;
+  position: relative;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #222;
+  transition: border-color 0.2s, transform 0.15s;
+}
+
+.media-gallery__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.media-gallery__thumb.is-active {
+  border-color: #52c865;
+  box-shadow: 0 0 0 2px rgba(82, 200, 101, 0.45);
+}
+
+.media-gallery__thumb:hover {
+  transform: scale(1.05);
+}
+
+.media-gallery__thumb-poster {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+  position: relative;
+}
+
+.media-gallery__thumb-play-svg {
+  display: block;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.55));
+}
+
+.media-gallery__thumb-vid-label {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.85);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 576px) {
+  .media-gallery__nav {
+    width: 48px;
+    height: 48px;
+  }
+
+  .media-gallery__nav--prev {
+    left: 4px;
+  }
+
+  .media-gallery__nav--next {
+    right: 4px;
+  }
+
+  .media-gallery__stage {
+    padding: 52px 56px 4px;
+  }
+
+  .media-gallery__chev {
+    width: 24px;
+    height: 24px;
+  }
+
+  .media-gallery__zoom-bar {
+    left: 8px;
+    gap: 4px;
+    padding: 4px 6px;
+  }
+
+  .media-gallery__zoom-btn,
+  .media-gallery__zoom-reset {
+    min-width: 36px;
+    min-height: 36px;
+    font-size: 18px;
+  }
+
+  .media-gallery__zoom-reset {
+    min-width: 46px;
+    font-size: 11px;
+  }
+
+  .media-gallery__thumb {
+    width: 56px;
+    height: 56px;
+  }
+
+  .media-gallery__thumbs-scroll {
+    padding: 6px 8px 10px;
+  }
+
+  .media-gallery__close {
+    width: 44px;
+    height: 44px;
+    font-size: 24px;
+  }
+}
+
+/* Thumbnails: одна строка + горизонтальный скролл (ПК и мобильные) */
+.mg-thumb-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  align-content: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.28) rgba(0, 0, 0, 0.06);
+}
+
+.mg-thumb-grid::-webkit-scrollbar {
+  height: 6px;
+}
+
+.mg-thumb-grid::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 3px;
+}
+
+.mg-thumb-grid::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 3px;
+}
+
+/*
+ * Горизонтальные полосы превью: у flex/grid min-width по умолчанию = auto,
+ * поэтому родитель растягивается под суммарную ширину детей, даже при max-width:100% у ребёнка.
+ * Нужны min-width:0 (и overflow-x:hidden на колонке) на всей цепочке до скролл-контейнера.
+ */
+.job-detail-custom {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Не переопределять max-width из main.css (50.875rem) — только разрешить сжатие */
+.job-detail-custom__left {
+  min-width: 0;
+}
+
+.job-detail-custom__info .info-item {
+  min-width: 0;
+}
+
+.job-detail-custom__info .info-item__right {
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.info-item__images {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Создание/редактирование задачи: Bootstrap .row > .col-* имеет flex-shrink:0 и min-width:auto */
+.create__campaigns__form .row,
+.job-step-content .row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* min-width:0 — чтобы колонка могла быть уже «содержимого»; flex-shrink:1 — у BS5 у .row>* стоит flex-shrink:0 */
+.create__campaigns__form .row > [class*="col-"],
+.job-step-content .row > [class*="col-"] {
+  min-width: 0;
+}
+
+.create__campaigns__form .row > .col-xl-12,
+.create__campaigns__form .row > .col-12,
+.job-step-content .row > .col-xl-12,
+.job-step-content .row > .col-12 {
+  flex-shrink: 1;
+}
+
+.dashboard__content.contact__form__wrapper .campaigns__wrapper,
+.dashboard__content.contact__form__wrapper .create__campaigns__form,
+.job-step-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Чат: сообщение не расширяется на ширину всей полосы миниатюр */
+.reply-item {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.reply-item .content-area {
+  flex: 1 1 0%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+/* Форма задачи: блок превью не раздувает колонку по ширине (перекрывает старый grid из main.css на всех страницах) */
+#multiPreview {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#multiPreview .previews {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  max-height: 104px;
+  padding: 0.5rem 0 8px;
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+#multiPreview .previews img {
+  flex: 0 0 auto;
+  width: 80px;
+  height: 80px;
+  margin: 0;
+  object-fit: cover;
+}
+
+.file-item {
+  flex: 0 0 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.mg-thumb {
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  overflow: hidden;
+  cursor: pointer;
+  background: #f0f0f0;
+  width: 120px;
+  height: 120px;
+  max-width: 120px;
+  max-height: 120px;
+  flex-shrink: 0;
+}
+
+.mg-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+.mg-thumb--vid {
+  position: relative;
+  width: 120px;
+  height: 90px;
+}
+
+.mg-thumb--vid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35) center / 48px 48px no-repeat;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='white'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E");
+}
+
+.mg-thumb--doc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #eef5fe;
+  color: #1976d2;
+  text-decoration: none;
+  font-size: 14px;
+  max-width: 100%;
+}
+
+body.media-gallery-open {
+  overflow: hidden;
+}
